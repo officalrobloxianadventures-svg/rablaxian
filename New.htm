@@ -1,0 +1,242 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>RABLAXIAN</title>
+
+<script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js"></script>
+
+<style>
+body {
+    margin:0;
+    font-family:Arial;
+    background:#0b0c10;
+    color:white;
+}
+
+.topbar{
+    display:flex;
+    padding:10px;
+    background:#111;
+    border-bottom:1px solid #222;
+}
+
+.logo{font-weight:bold;}
+
+.layout{display:flex;}
+
+.sidebar{
+    width:200px;
+    background:#0f1014;
+    height:100vh;
+    padding:10px;
+}
+
+.sidebar div{
+    padding:10px;
+    cursor:pointer;
+}
+
+.sidebar div:hover{background:#1a1c22;}
+
+.content{flex:1; padding:20px;}
+
+#gamePlayer{
+    display:none;
+    position:fixed;
+    top:0;left:0;
+    width:100%;height:100%;
+    background:black;
+    z-index:999;
+}
+
+#game3d{width:100%;height:85%;}
+
+button{
+    width:100%;
+    margin-top:5px;
+    background:#222;
+    color:white;
+    border:1px solid #444;
+    padding:6px;
+}
+</style>
+</head>
+
+<body>
+
+<div class="topbar">
+    <div class="logo">RABLAXIAN</div>
+</div>
+
+<div class="layout">
+
+<div class="sidebar">
+    <div onclick="showHome()">🏠 Home</div>
+    <div onclick="openCreator()">🛠 Create Game</div>
+    <div onclick="openGames()">🎮 My Games</div>
+</div>
+
+<div class="content" id="home">
+    <h2>Home</h2>
+    <button onclick="startGame()">Play Test Game</button>
+</div>
+
+<div class="content" id="creator" style="display:none;">
+    <h2>Create Game</h2>
+    <button onclick="addBlock()">➕ Add Block</button>
+    <button onclick="saveGame()">💾 Save Game</button>
+</div>
+
+<div class="content" id="games" style="display:none;">
+    <h2>Your Games</h2>
+    <div id="gameList"></div>
+</div>
+
+</div>
+
+<!-- GAME -->
+<div id="gamePlayer">
+    <button onclick="closeGame()">Exit</button>
+    <div id="game3d"></div>
+</div>
+
+<script>
+
+let scene,camera,renderer;
+let blocks=[];
+let mode="play";
+
+/* NAV */
+function showHome(){
+    home.style.display="block";
+    creator.style.display="none";
+    games.style.display="none";
+}
+
+function openCreator(){
+    home.style.display="none";
+    creator.style.display="block";
+    games.style.display="none";
+}
+
+function openGames(){
+    home.style.display="none";
+    creator.style.display="none";
+    games.style.display="block";
+    loadGames();
+}
+
+/* CREATE GAME WORLD */
+function startGame(){
+
+    document.getElementById("gamePlayer").style.display="block";
+
+    scene = new THREE.Scene();
+    scene.background = new THREE.Color(0x111);
+
+    camera = new THREE.PerspectiveCamera(75,innerWidth/innerHeight,0.1,1000);
+    camera.position.set(0,5,10);
+
+    renderer = new THREE.WebGLRenderer();
+    renderer.setSize(innerWidth,innerHeight*0.85);
+    document.getElementById("game3d").innerHTML="";
+    document.getElementById("game3d").appendChild(renderer.domElement);
+
+    // ground
+    let ground = new THREE.Mesh(
+        new THREE.BoxGeometry(50,1,50),
+        new THREE.MeshBasicMaterial({color:0x333})
+    );
+    ground.position.y=-1;
+    scene.add(ground);
+
+    animate();
+}
+
+/* CREATOR MODE */
+function addBlock(){
+
+    let block = new THREE.Mesh(
+        new THREE.BoxGeometry(1,1,1),
+        new THREE.MeshBasicMaterial({color:0x00ff00})
+    );
+
+    block.position.set(
+        (Math.random()-0.5)*10,
+        0.5,
+        (Math.random()-0.5)*10
+    );
+
+    scene.add(block);
+    blocks.push({
+        x:block.position.x,
+        y:block.position.y,
+        z:block.position.z
+    });
+}
+
+/* SAVE GAME */
+function saveGame(){
+    let name = prompt("Game name?");
+    if(!name) return;
+
+    let saved = JSON.parse(localStorage.getItem("games")||"{}");
+
+    saved[name] = blocks;
+
+    localStorage.setItem("games", JSON.stringify(saved));
+
+    alert("Game Saved!");
+}
+
+/* LOAD GAMES LIST */
+function loadGames(){
+    let list = document.getElementById("gameList");
+    list.innerHTML="";
+
+    let saved = JSON.parse(localStorage.getItem("games")||"{}");
+
+    for(let name in saved){
+        let btn = document.createElement("button");
+        btn.innerText = "▶ " + name;
+
+        btn.onclick = ()=>{
+            loadGame(saved[name]);
+        };
+
+        list.appendChild(btn);
+    }
+}
+
+/* LOAD GAME */
+function loadGame(data){
+
+    startGame();
+
+    data.forEach(b=>{
+        let block = new THREE.Mesh(
+            new THREE.BoxGeometry(1,1,1),
+            new THREE.MeshBasicMaterial({color:0x00ff00})
+        );
+
+        block.position.set(b.x,b.y,b.z);
+        scene.add(block);
+    });
+}
+
+/* LOOP */
+function animate(){
+    requestAnimationFrame(animate);
+    renderer.render(scene,camera);
+}
+
+/* EXIT */
+function closeGame(){
+    document.getElementById("gamePlayer").style.display="none";
+}
+
+</script>
+
+</body>
+</html>
